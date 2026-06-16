@@ -1,8 +1,192 @@
-# JARVIS Desktop Voice Assistant
+# 🤖 JARVIS – Offline Windows Desktop Assistant
 
-JARVIS is a Python-based Windows voice assistant for AK. It continuously listens for commands, accepts natural language, speaks replies, controls apps, files, browser actions, media keys, system actions, uses a small offline knowledge brain, and can connect to a local Ollama language model for ChatGPT-style answers without an API key.
+**JARVIS** is a Python-based **voice and text-enabled desktop assistant** for Windows that operates **completely offline** with optional local AI support. No API keys. No cloud dependency. No privacy concerns.
 
-## Project Structure
+JARVIS continuously listens for voice commands, responds with text-to-speech replies, controls applications, manages files, automates system tasks, and leverages a local knowledge base for fast answers. For broader natural-language questions, it can connect to **Ollama** (local LLM) for ChatGPT-style reasoning without any internet or paid API.
+
+### ✨ Key Highlights
+
+- 🎙️ **Voice & Text Input** – Speak commands or type directly
+- 🧠 **Offline Knowledge Base** – JSON-powered Q&A (instant, no latency)
+- 🤖 **Local AI (Optional)** – Ollama integration (llama3.2:3b) for advanced questions
+- 🚀 **App Launcher** – Open Chrome, VS Code, Spotify, Word, Excel, and 15+ apps
+- 📁 **File Management** – Create, delete, copy, move files and folders
+- ⚙️ **System Control** – Shutdown, restart, sleep, check status, media controls
+- 📝 **Productivity** – Notes, to-do lists, reminders, timers, alarms
+- 🛡️ **Safety First** – Confirms dangerous operations (delete, shutdown, format)
+- 💾 **Smart Memory** – Maintains conversation & command history
+- ⚡ **Fast & Responsive** – Designed for quick replies and low latency
+- 🔒 **Privacy-Focused** – All data stays local, no telemetry
+
+## 📦 Tech Stack
+
+- **Language:** Python 3.10+
+- **Speech Recognition:** `speech_recognition` (offline wake-word detection)
+- **Text-to-Speech:** `pyttsx3` (offline, fast)
+- **Local LLM:** Ollama + llama3.2:3b (optional)
+- **Audio:** pygame
+- **Config:** JSON-based
+- **Platform:** Windows 10/11
+
+---
+
+## 🚀 Quick Start
+
+### 1. Prerequisites
+
+- Python 3.10 or newer
+- Windows 10 or 11
+- Microsoft C++ Build Tools (if `PyAudio` install fails)
+
+### 2. Installation
+
+```powershell
+# Clone or download the repo
+cd business\ application
+
+# Create virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+### 3. Run JARVIS
+
+```powershell
+# Full voice mode (listen + speak)
+python main.py
+
+# Text-only mode (no microphone needed)
+python main.py --text
+
+# Run a single command and exit
+python main.py --once "hello jarvis"
+```
+
+---
+
+## 📖 Usage Examples
+
+Once running, try these voice or typed commands:
+
+**System & App Control:**
+```
+open chrome
+open vs code
+open spotify
+shutdown
+restart
+lock screen
+```
+
+**File Management:**
+```
+save note
+create folder documents
+delete file test.txt
+```
+
+**Information & Knowledge:**
+```
+what is python
+explain machine learning
+who is alan turing
+jarvis brain status
+```
+
+**Productivity:**
+```
+add todo buy groceries
+remind me in 5 minutes
+set timer 10 minutes
+what's the time
+what's today's date
+```
+
+**Learning:**
+```
+learn python is a programming language
+forget python
+list topics
+```
+
+---
+
+## ⚙️ Configuration
+
+Edit `config.json` to customize:
+
+- **Wake Word:** Change "jarvis" to any word
+- **Voice:** Select TTS voice (e.g., "en-GB-RyanNeural")
+- **Speech Recognition:** Adjust listen timeout, sensitivity
+- **Local LLM:** Point to different Ollama models
+- **Apps:** Add or modify application shortcuts
+- **Safety:** Configure confirmation words and dangerous keywords
+
+Example config snippet:
+```json
+{
+  "assistant_name": "Jarvis",
+  "user_name": "AK",
+  "wake_word": "jarvis",
+  "speech": {
+    "tts_engine": "pyttsx3",
+    "pyttsx3_rate": 185,
+    "recognition_language": "en-IN"
+  },
+  "ai": {
+    "use_local_llm": true,
+    "local_model": "llama3.2:3b"
+  }
+}
+```
+
+---
+
+## 🧠 Advanced: Local LLM (Ollama)
+
+For natural-language answers to questions like "What is quantum computing?" or "Write a Python function for factorial":
+
+### Install & Run Ollama:
+
+```powershell
+# Install via winget
+winget install Ollama.Ollama
+
+# Download a model (first time takes a few minutes)
+ollama pull llama3.2:3b
+
+# Start Ollama server (keep running in background)
+ollama serve
+```
+
+### Try Advanced Features:
+
+```
+jarvis what is artificial intelligence
+jarvis explain calculus
+jarvis write a python merge sort
+jarvis prepare me for a technical interview
+jarvis summarize the theory of relativity
+```
+
+### Upgrade Brain (Optional):
+
+For a stronger model on machines with more RAM, edit `config.json`:
+```json
+"local_model": "llama3.1:8b"
+```
+
+Then pull the model:
+```powershell
+ollama pull llama3.1:8b
+```
+
+---
+
+## 📁 Project Structure
 
 ```text
 .
@@ -28,233 +212,145 @@ JARVIS is a Python-based Windows voice assistant for AK. It continuously listens
 |   |-- utils.py
 ```
 
-## Installation
+## ⚡ Performance & Recognition Tips
 
-1. Install Python 3.10 or newer.
-2. Install Microsoft C++ Build Tools if `PyAudio` fails to install.
-3. Create and activate a virtual environment:
+JARVIS is optimized for speed:
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
+- **pyttsx3** is used for offline TTS (faster than cloud-based alternatives)
+- **Ollama** is used only for real questions (not commands)
+- Command replies are short to enable fast re-listening
+- Terminal shows `Heard: ...` so you can debug recognition issues
 
-4. Install dependencies:
+**If recognition is poor:**
 
-```powershell
-pip install -r requirements.txt
-```
+1. **Adjust ambient noise threshold** in `config.json`:
+   ```json
+   "ambient_noise_seconds": 0.5,  // Increase for noisy environments
+   "phrase_threshold": 0.35       // Lower threshold = more lenient
+   ```
 
-If you already installed dependencies before the speed update, run this once:
+2. **Change recognition language** to match your accent:
+   ```json
+   "recognition_language": "en-US"   // or "en-GB", "en-IN", etc.
+   ```
 
-```powershell
-pip install pyttsx3
-```
+3. **Check microphone:**
+   ```powershell
+   python -c "import speech_recognition as sr; print(sr.Microphone.list_microphone_indexes())"
+   ```
 
-5. Optional Porcupine wake engine: set your Picovoice access key:
+4. **Use text mode** if microphone is problematic:
+   ```powershell
+   python main.py --text
+   ```
 
-```powershell
-$env:PORCUPINE_ACCESS_KEY="your_picovoice_key_here"
-```
+---
 
-If no Porcupine key is configured, JARVIS uses `speech_recognition` wake-word detection.
+## 🛡️ Privacy & Security
 
-## Advanced Local AI Brain
+✅ **No internet required** – Runs entirely offline  
+✅ **No API keys** – No cloud dependency  
+✅ **No telemetry** – No data collection or tracking  
+✅ **Local storage** – All knowledge, notes, todos stored locally  
+✅ **Optional Ollama** – If you choose local AI, it runs on your machine
 
-For broad ChatGPT-style answers without an API key, install Ollama and download a local model:
+**Sensitive files (NOT committed to GitHub):**
+- `config.json` – Personal settings (wake words, usernames)
+- `data/brain.json` – Your learned knowledge
+- `.env` – Any local environment variables
 
-```powershell
-winget install Ollama.Ollama
-ollama pull llama3.2:3b
-ollama serve
-```
+These are in `.gitignore` to protect your privacy.
 
-Then run JARVIS:
+---
 
-```powershell
-python main.py
-```
+## 🧩 Module Overview
 
-Useful checks:
+| Module | Purpose |
+|--------|---------|
+| `ai.py` | Knowledge base, LLM integration |
+| `assistant.py` | Main orchestration loop |
+| `commands.py` | Command parsing & routing |
+| `config.py` | Configuration loading |
+| `speech.py` | Voice input/output (microphone, TTS) |
+| `system_control.py` | System operations (shutdown, restart, etc.) |
+| `productivity.py` | Notes, todos, reminders, timers |
+| `safety.py` | Confirmation prompts for risky ops |
+| `utils.py` | Helper utilities |
+| `memory.py` | Conversation & command history |
 
-```text
-Jarvis brain status
-Jarvis explain quantum computing
-Jarvis write a Python function for factorial
-Jarvis prepare me for a technical interview
-```
+---
 
-For a stronger brain on a laptop with more RAM, edit `config.json` and change `local_model` to a larger model you have pulled in Ollama, such as `llama3.1:8b` or `mistral:7b`.
+## 🐛 Troubleshooting
 
-## Speed And Recognition
+### "KeyboardInterrupt" or Assistant Exits
 
-JARVIS is configured for fast command execution:
-
-- `pyttsx3` is used for offline speech replies because it is faster than online Edge TTS.
-- Ollama is used only for real questions such as `what is`, `explain`, `write`, `solve`, or `prepare`.
-- Command replies are short so JARVIS can get back to listening quickly.
-- The terminal prints `Heard: ...` so you can see what speech recognition understood.
-
-If recognition is poor:
-
-```text
-Speak closer to the microphone.
-Say short commands: open Chrome.
-Check the terminal line that starts with Heard.
-Reduce background noise.
-```
-
-JARVIS is now always listening, so you do not need to say `Jarvis` first. It still accepts `Jarvis` if you say it. It also cleans common mishears like `crome`, `power shell`, `you tube`, `note pad`, and `tax manager`. If he misses speech several times, the terminal asks you to type the command so you can still control the assistant while tuning the microphone.
-
-Quick microphone test:
-
-```powershell
-python main.py
-```
-
-Say:
-
-```text
-open notepad
-```
-
-Then check the terminal:
-
-```text
-Heard: open notepad
-JARVIS: Opening notepad, AK.
-```
-
-If `Heard:` is wrong, fix your Windows input microphone from Settings > System > Sound > Input, then try again.
-
-Best Windows microphone settings:
-
-```text
-Settings > System > Sound > Input
-Choose the correct microphone
-Increase input volume
-Run Start test and confirm the bar moves clearly
-Reduce fan and background noise
-Keep the laptop microphone close to you
-```
-
-If replies are still slow, edit `config.json`:
-
-```json
-"use_local_llm": false
-```
-
-That disables Ollama answers and keeps JARVIS focused on fast laptop control.
-
-## Run Guide
-
-```powershell
-python main.py
-```
-
-Text-only test mode, useful when the microphone is not reliable:
-
+JARVIS is waiting for voice input. In default mode, it expects microphone input. If microphone fails, use text mode:
 ```powershell
 python main.py --text
 ```
 
-Text mode also works before audio packages are fully installed, so use it first if voice startup fails.
+### PyAudio Installation Fails
 
-Single-command test:
-
+Install Microsoft C++ Build Tools:
 ```powershell
-python main.py --once "open notepad"
+winget install Microsoft.VisualStudio.BuildTools
 ```
 
-Say directly. Wake word is optional because always-listening mode is enabled:
+Or try a pre-built wheel:
+---
 
-```text
-open Chrome
-search Python tutorials on YouTube
-create a folder called robotics
-tell me CPU usage
-take note buy milk
-read notes
-remind me submit assignment
-list reminders
-add todo finish resume
-complete todo resume
-go to off mode
-wake up
-Jarvis
-list apps
-find app chrome
-learn robotics means robotics is the science of building intelligent machines
-what is robotics
-```
+## 📄 License
 
-Saying only `Jarvis` now replies with `Yes, AK. I am listening.` It will not send JARVIS offline. Off mode only triggers for exact commands such as `go to off mode`, `off mode`, or `stop listening`.
+This project is open source. Feel free to modify and distribute as needed for personal use.
 
-## Safety
+---
 
-Risky actions require voice confirmation:
+## 🤝 Contributing
 
-```text
-Jarvis delete Downloads folder
-JARVIS: AK, this action may affect your system. Do you want me to continue?
-```
+Contributions are welcome! Areas for improvement:
 
-JARVIS only continues if it hears a configured confirmation word such as "yes", "confirm", or "proceed".
+- Additional command handlers (email, calendar, smart home integration)
+- Support for additional languages and accents
+- Enhanced NLP for better command parsing
+- Tests and documentation
+- Performance optimizations
 
-## App Recognition
+To contribute:
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/your-feature`)
+3. Commit changes (`git commit -m "Add your feature"`)
+4. Push to the branch (`git push origin feature/your-feature`)
+5. Open a Pull Request
 
-JARVIS now recognizes applications from:
+---
 
-- aliases in `config.json`
-- Windows Start Menu shortcuts
-- desktop shortcuts
-- executables available in `PATH`
-- Windows registry `App Paths`
+## 📧 Contact & Support
 
-If an app still does not open, add it manually to the `apps` section in `config.json`.
+- **Author:** Akash-R-tech
+- **Repository:** https://github.com/Akash-R-tech/JARVIS
+- **Issues:** Report bugs and feature requests in GitHub Issues
 
-Example:
+---
 
-```json
-"photoshop": "C:/Program Files/Adobe/Adobe Photoshop 2024/Photoshop.exe"
-```
+## 🎯 Roadmap
 
-## Offline Brain
+- [ ] Multi-user support
+- [ ] Custom voice profiles
+- [ ] Integration with smart home devices (MQTT, Home Assistant)
+- [ ] Cross-platform support (Linux, macOS)
+- [ ] Web-based dashboard for configuration
+- [ ] Advanced NLP training
+- [ ] Unit tests and CI/CD
 
-JARVIS no longer asks for an OpenAI API key. The local brain uses `data/brain.json`, `jarvis/ai.py`, and optional Ollama.
+---
 
-Teach JARVIS new answers by voice:
+## 🙏 Acknowledgments
 
-```text
-Jarvis learn robotics means robotics is the science of building intelligent machines
-Jarvis what is robotics
-Jarvis forget robotics
-Jarvis list knowledge
-```
+- **Ollama** – Local LLM inference
+- **speech_recognition** – Voice input library
+- **pyttsx3** – Offline text-to-speech
+- **pygame** – Audio handling
 
-## Configuration
+---
 
-Edit `config.json` to change:
-
-- assistant/user names
-- wake/off-mode phrases
-- Edge TTS voice
-- app aliases
-- safety keywords
-- data file locations
-
-## How To Add New Commands
-
-1. Open `jarvis/commands.py`.
-2. Add a new `if` block in `CommandRouter.handle`.
-3. Put the implementation in the most relevant module, such as `system_control.py` or `productivity.py`.
-4. Return a short spoken response string.
-
-Example:
-
-```python
-if "open github" in text:
-    return self.system.open_website("https://github.com")
-```
-
-For dangerous commands, call `self.safety.confirm(...)` before execution.
+**Built with ❤️ for productivity, privacy, and automation.**

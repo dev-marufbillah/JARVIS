@@ -1,0 +1,8 @@
+edge-tts>=6.1.12
+pvporcupine>=3.0.0
+PyAudio>=0.2.14
+pygame>=2.5.2
+pyautogui>=0.9.54
+psutil>=5.9.8
+pyttsx3>=2.90
+SpeechRecognition>=3.10.4

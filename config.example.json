@@ -1,0 +1,47 @@
+{
+  "assistant_name": "JARVIS",
+  "user_name": "User",
+  "wake_word": "jarvis",
+  "off_mode_command": "go to off mode",
+  "wake_up_command": "wake up",
+  "speech": {
+    "tts_engine": "pyttsx3",
+    "pyttsx3_rate": 185,
+    "pyttsx3_volume": 1.0,
+    "recognition_language": "en-IN",
+    "recognition_fallback_language": "en-US",
+    "recognition_extra_languages": ["bn-BD"],
+    "always_listening": true,
+    "text_fallback": true,
+    "text_fallback_after_misses": 4,
+    "show_heard_text": true,
+    "microphone_index": null
+  },
+  "ai": {
+    "use_local_llm": true,
+    "local_provider": "ollama",
+    "local_model": "qwen2.5:0.5b",
+    "local_url": "http://localhost:11434/api/chat",
+    "timeout_seconds": 120,
+    "max_answer_words": 150,
+    "max_memory_messages": 12,
+    "system_prompt": "You are JARVIS, a helpful desktop assistant. Reply clearly and concisely.",
+    "ollama_options": {
+      "temperature": 0.7,
+      "num_ctx": 2048
+    }
+  },
+  "safety": {
+    "require_confirmation": true,
+    "confirmation_words": ["yes", "confirm", "continue", "approved"]
+  },
+  "apps": {},
+  "paths": {
+    "brain_file": "data/brain.json",
+    "memory_file": "data/memory.json",
+    "notes_file": "data/notes.txt",
+    "todos_file": "data/todos.json",
+    "reminders_file": "data/reminders.json",
+    "activity_log": "data/activity.log"
+  }
+}

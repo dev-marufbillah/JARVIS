@@ -354,3 +354,13 @@ To contribute:
 ---
 
 **Built with ❤️ for productivity, privacy, and automation.**
+
+## Modern Dashboard
+
+Start the lightweight local dashboard:
+
+```powershell
+python main.py --ui
+```
+
+The dashboard runs only on `127.0.0.1:5050`. It provides chat, live system metrics, quick actions, voice status, automation boundaries, memory, and settings guidance.

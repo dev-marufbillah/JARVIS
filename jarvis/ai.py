@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -100,6 +101,12 @@ class AIAssistant:
     def brain_status(self) -> str:
         if not self.config.ai.get("use_local_llm", True):
             return f"AK, local LLM mode is off. I have {len(self.knowledge)} stored knowledge topics."
+        provider = os.getenv("JARVIS_AI_PROVIDER", self.config.ai.get("local_provider", "ollama"))
+        if provider == "openai-compatible":
+            if os.getenv("JARVIS_API_KEY") and os.getenv("JARVIS_API_URL"):
+                model = os.getenv("JARVIS_MODEL", self.config.ai.get("local_model", "configured model"))
+                return f"AK, my configured AI provider is set for {model}, with {len(self.knowledge)} stored topics."
+            return f"AK, cloud-provider mode needs JARVIS_API_KEY and JARVIS_API_URL. I have {len(self.knowledge)} stored topics."
         if self._ollama_available():
             model = self.config.ai.get("local_model", "llama3.2:3b")
             return f"AK, my local language brain is online using {model}, with {len(self.knowledge)} stored topics."
@@ -141,7 +148,10 @@ class AIAssistant:
     def _local_llm_answer(self, prompt: str) -> str | None:
         if not self.config.ai.get("use_local_llm", True):
             return None
-        if self.config.ai.get("local_provider", "ollama") != "ollama":
+        provider = os.getenv("JARVIS_AI_PROVIDER", self.config.ai.get("local_provider", "ollama"))
+        if provider == "openai-compatible":
+            return self._openai_compatible_answer(prompt)
+        if provider != "ollama":
             return None
 
         payload = {
@@ -172,6 +182,43 @@ class AIAssistant:
         message = body.get("message", {})
         content = str(message.get("content", "")).strip()
         return content or None
+
+    def _openai_compatible_answer(self, prompt: str) -> str | None:
+        api_key = os.getenv("JARVIS_API_KEY", "")
+        url = os.getenv("JARVIS_API_URL", self.config.ai.get("openai_compatible_url", ""))
+        if not api_key or not url:
+            return None
+        payload = {
+            "model": os.getenv("JARVIS_MODEL", self.config.ai.get("local_model", "")),
+            "messages": [
+                {"role": "system", "content": self.config.ai.get("system_prompt", "")},
+                *self.memory.transcript()[-4:],
+                {"role": "user", "content": prompt},
+            ],
+        }
+        data = json.dumps(payload).encode("utf-8")
+        request = urllib.request.Request(
+            url,
+            data=data,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(
+                request,
+                timeout=int(self.config.ai.get("timeout_seconds", 90)),
+            ) as response:
+                body = json.loads(response.read().decode("utf-8"))
+        except (OSError, urllib.error.URLError, TimeoutError, json.JSONDecodeError):
+            return None
+        choices = body.get("choices", [])
+        if not choices:
+            return None
+        content = choices[0].get("message", {}).get("content", "")
+        return str(content).strip() or None
 
     @staticmethod
     def _should_use_local_llm(text: str) -> bool:

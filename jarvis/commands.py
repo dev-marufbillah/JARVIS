@@ -249,7 +249,7 @@ class CommandRouter:
             return "Python execution cancelled, AK."
 
         if "git status" in text:
-            return self.system.run_command("cmd /k git status")
+            return self.system.run_command("git status")
 
         if "lock screen" in text:
             return self.system.lock_screen()

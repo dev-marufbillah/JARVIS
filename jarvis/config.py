@@ -51,7 +51,18 @@ class JarvisConfig:
         return self.raw.get("apps", {})
 
     def path(self, key: str) -> Path:
-        configured = self.raw.get("paths", {}).get(key, key)
+        defaults = {
+            "desktop": str(Path.home() / "Desktop"),
+            "documents": str(Path.home() / "Documents"),
+            "downloads": str(Path.home() / "Downloads"),
+            "brain_file": "data/brain.json",
+            "notes_file": "data/notes.txt",
+            "todos_file": "data/todos.json",
+            "reminders_file": "data/reminders.json",
+            "memory_file": "data/memory.json",
+            "activity_log": "data/activity.log",
+        }
+        configured = self.raw.get("paths", {}).get(key, defaults.get(key, key))
         expanded = os.path.expandvars(configured)
         path = Path(expanded)
         if not path.is_absolute():

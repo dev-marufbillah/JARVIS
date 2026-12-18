@@ -46,6 +46,8 @@ class SpeechEngine:
             self.recognizer.dynamic_energy_threshold = True
 
         self.miss_count = 0
+        self._microphone_initialized = False
+        self._voice_output_initialized = False
 
         self.corrections = {
             "jervis": "jarvis",
@@ -120,57 +122,45 @@ class SpeechEngine:
             "lock",
         }
 
-        # Offline Windows Text-to-Speech
-        if self.config.speech.get("tts_engine", "pyttsx3") == "pyttsx3" and pyttsx3 is not None:
-            try:
-                self.tts_engine = pyttsx3.init()
-
-                self.tts_engine.setProperty(
-                    "rate",
-                    self.config.speech.get("pyttsx3_rate", 185)
-                )
-
-                self.tts_engine.setProperty(
-                    "volume",
-                    self.config.speech.get("pyttsx3_volume", 1.0)
-                )
-
-                # Select Male or Female voice from config.json
-                voice_id = self.config.speech.get("voice_id")
-
-                if voice_id:
-                    self.tts_engine.setProperty("voice", voice_id)
-
-            except Exception as exc:
-                self.tts_engine = None
-                print(f"Offline voice initialization failed: {exc}")
-
-        # Microphone initialization
+    def initialize_microphone(self) -> bool:
+        if self._microphone_initialized:
+            return self.microphone is not None
+        self._microphone_initialized = True
         try:
             if sr is None:
                 raise OSError("speech_recognition is not installed")
-
-            self.microphone = sr.Microphone()
-
+            device_index = self.config.speech.get("microphone_index")
+            self.microphone = sr.Microphone(device_index=device_index)
             with self.microphone as source:
                 seconds = self.config.speech.get("ambient_noise_seconds", 0.6)
-                self.recognizer.adjust_for_ambient_noise(
-                    source,
-                    duration=seconds
-                )
-
+                self.recognizer.adjust_for_ambient_noise(source, duration=seconds)
+            return True
         except (OSError, AttributeError) as exc:
             print(f"Microphone unavailable: {exc}")
+            self.microphone = None
+            return False
 
-        # Audio playback initialization
+    def initialize_voice_output(self) -> bool:
+        if self._voice_output_initialized:
+            return self.tts_engine is not None or pygame is not None
+        self._voice_output_initialized = True
+        if self.config.speech.get("tts_engine", "pyttsx3") == "pyttsx3" and pyttsx3 is not None:
+            try:
+                self.tts_engine = pyttsx3.init()
+                self.tts_engine.setProperty("rate", self.config.speech.get("pyttsx3_rate", 185))
+                self.tts_engine.setProperty("volume", self.config.speech.get("pyttsx3_volume", 1.0))
+                voice_id = self.config.speech.get("voice_id")
+                if voice_id:
+                    self.tts_engine.setProperty("voice", voice_id)
+            except Exception as exc:
+                print(f"Offline voice initialization failed: {exc}")
+                self.tts_engine = None
         try:
-            if pygame is None:
-                raise RuntimeError("pygame is not installed")
-
-            pygame.mixer.init()
-
+            if pygame is not None:
+                pygame.mixer.init()
         except Exception as exc:
             print(f"Audio playback unavailable: {exc}")
+        return self.tts_engine is not None or pygame is not None
 
     def listen_once(
         self,
@@ -178,6 +168,8 @@ class SpeechEngine:
         phrase_time_limit: int | None = None
     ) -> str | None:
 
+        if not self.initialize_microphone():
+            return None
         if self.microphone is None or self.recognizer is None or sr is None:
             return None
 
@@ -327,6 +319,7 @@ class SpeechEngine:
     def speak(self, text: str) -> None:
 
         print(f"JARVIS: {text}")
+        self.initialize_voice_output()
 
         # Offline voice output
         if self.tts_engine is not None:

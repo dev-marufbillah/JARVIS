@@ -3,7 +3,7 @@ from __future__ import annotations
 from jarvis.ai import AIAssistant
 from jarvis.commands import CommandRouter
 from jarvis.config import JarvisConfig
-from jarvis.memory import SessionMemory
+from jarvis.memory import SessionMemory, StructuredMemory
 from jarvis.productivity import ProductivityManager
 from jarvis.safety import SafetyManager
 from jarvis.speech import SpeechEngine
@@ -15,6 +15,7 @@ class JarvisAssistant:
     def __init__(self, config: JarvisConfig) -> None:
         self.config = config
         self.memory = SessionMemory(max_messages=config.ai.get("max_memory_messages", 12))
+        self.structured_memory = StructuredMemory(config.path("memory_file"))
         self.speech = SpeechEngine(config)
         self.system = SystemController(config)
         self.productivity = ProductivityManager(config)
@@ -74,7 +75,7 @@ class JarvisAssistant:
             print(f"Heard: {text}")
 
         if self._is_wake_only(text):
-            response = "Yes, AK. I am listening."
+            response = f"Yes, {self.config.user_name}. I am listening."
             if speak:
                 self.speech.speak(response)
             return response
@@ -94,6 +95,13 @@ class JarvisAssistant:
                     self.speech.speak(response)
                 return response
             return "I am in off mode, AK."
+
+        if text in {"emergency stop", "stop all actions", "stop jarvis"}:
+            response = self.system.emergency_stop()
+            self.off_mode = True
+            if speak:
+                self.speech.speak(response)
+            return response
 
         self.memory.remember_command(text)
         response = self.router.handle(text)

@@ -16,7 +16,6 @@ data/todos.json
 data/reminders.json
 data/brain.json
 config.json
-jarvis/memory.py
 secrets.json
 .env.local
 .credentials

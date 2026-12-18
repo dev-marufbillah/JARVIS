@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import datetime
 import difflib
 import shutil
 import subprocess
@@ -257,8 +258,37 @@ class SystemController:
         return f"Organized {moved} download files, AK."
 
     def run_command(self, command: str) -> str:
-        subprocess.Popen(command, shell=True)
-        return "Command started, AK."
+        allowed = {
+            "git status": "git status",
+            "git pull": "git pull",
+            "git log": "git log --oneline -10",
+            "systeminfo": "systeminfo",
+            "ipconfig": "ipconfig",
+        }
+        normalized = command.strip().lower()
+        executable = allowed.get(normalized)
+        if executable is None:
+            self._log_activity(f"Blocked unapproved command: {command}")
+            return "AK, that command is not on my approved command allowlist."
+        try:
+            subprocess.Popen(executable, shell=True)
+            self._log_activity(f"Approved command started: {executable}")
+            return "Approved command started, AK."
+        except OSError as exc:
+            self._log_activity(f"Command failed: {exc}")
+            return f"AK, the command could not be started: {exc}"
+
+    def emergency_stop(self) -> str:
+        pyautogui.FAILSAFE = True
+        self._log_activity("Emergency stop requested")
+        return "Emergency stop activated. Pending automation has been stopped, AK."
+
+    def _log_activity(self, message: str) -> None:
+        log_file = self.config.path("activity_log")
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.datetime.now().isoformat(timespec="seconds")
+        with log_file.open("a", encoding="utf-8") as file:
+            file.write(f"[{stamp}] {message}\n")
 
     def open_terminal(self) -> str:
         return self.open_app("terminal")

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JARVIS Command Center</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">J</span><span>JARVIS</span></div>
+    <nav id="nav">
+      <button class="nav-item active" data-screen="dashboard">Dashboard</button>
+      <button class="nav-item" data-screen="chat">AI Chat</button>
+      <button class="nav-item" data-screen="voice">Voice</button>
+      <button class="nav-item" data-screen="monitor">System</button>
+      <button class="nav-item" data-screen="automation">Automation</button>
+      <button class="nav-item" data-screen="memory">Memory</button>
+      <button class="nav-item" data-screen="settings">Settings</button>
+    </nav>
+  </aside>
+  <main>
+    <header>
+      <div><p class="eyebrow">DESKTOP ASSISTANT</p><h1 id="screen-title">Dashboard</h1></div>
+      <div class="status-pill"><span class="pulse"></span><span id="online-status">Online</span></div>
+    </header>
+    <section id="dashboard" class="screen active">
+      <div class="metrics">
+        <article><span>CPU</span><strong id="cpu">--%</strong></article>
+        <article><span>RAM</span><strong id="ram">--%</strong></article>
+        <article><span>Disk</span><strong id="disk">--%</strong></article>
+        <article><span>Microphone</span><strong id="mic">Checking</strong></article>
+      </div>
+      <div class="grid">
+        <article class="panel"><h2>Current Session</h2><p id="session-info">Loading...</p></article>
+        <article class="panel"><h2>Quick Actions</h2>
+          <button class="action" data-action="status">System status</button>
+          <button class="action" data-action="terminal">Open terminal</button>
+          <button class="action" data-action="lock">Lock screen</button>
+          <button class="danger" data-action="emergency_stop">Emergency stop</button>
+        </article>
+      </div>
+    </section>
+    <section id="chat" class="screen">
+      <div class="chat-panel"><div id="messages" class="messages"></div>
+        <form id="chat-form"><input id="chat-input" autocomplete="off" placeholder="Ask JARVIS..."><button>Send</button></form>
+      </div>
+    </section>
+    <section id="voice" class="screen"><article class="panel"><h2>Voice Assistant</h2><p>Voice controls are available through text and voice CLI modes. Microphone and TTS status is shown on the Dashboard.</p></article></section>
+    <section id="monitor" class="screen"><article class="panel"><h2>System Monitoring</h2><p id="monitor-text">Loading system metrics...</p></article></section>
+    <section id="automation" class="screen"><article class="panel"><h2>Desktop Automation</h2><p>Type approved commands in AI Chat. Destructive operations require confirmation and the command runner uses an allowlist.</p></article></section>
+    <section id="memory" class="screen"><article class="panel"><h2>Memory Management</h2><p>Conversation memory is context-limited. Long-term learned knowledge is stored in <code>data/brain.json</code>.</p></article></section>
+    <section id="settings" class="screen"><article class="panel"><h2>Application Settings</h2><p>Edit <code>config.json</code>. Keep API keys in environment variables or <code>.env</code>; never commit secrets.</p></article></section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

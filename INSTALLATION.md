@@ -1,5 +1,7 @@
 # Installation
 
+For the standalone graphical Windows build and its installer, see [WINDOWS_INSTALLATION.md](./WINDOWS_INSTALLATION.md).
+
 ## Windows
 
 1. Install Python 3.12 and Git.

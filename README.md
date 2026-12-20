@@ -1,8 +1,8 @@
 # 🤖 JARVIS – Offline Windows Desktop Assistant
 
-**JARVIS** is a Python-based **voice and text-enabled desktop assistant** for Windows that operates **completely offline** with optional local AI support. No API keys. No cloud dependency. No privacy concerns.
+**JARVIS** is a local-first voice and text-enabled assistant for Windows. Offline voice and local Ollama AI are available; online speech recognition, Edge TTS, and cloud AI are optional and disclosed. The microphone, startup registration, and PC automation are disabled until explicitly enabled.
 
-JARVIS continuously listens for voice commands, responds with text-to-speech replies, controls applications, manages files, automates system tasks, and leverages a local knowledge base for fast answers. For broader natural-language questions, it can connect to **Ollama** (local LLM) for ChatGPT-style reasoning without any internet or paid API.
+JARVIS can listen for the local "Hey JARVIS" wake phrase after the user enables listening, respond with text-to-speech, control applications, manage files, and use a local knowledge base. For broader natural-language questions, it can connect to **Ollama** (local LLM).
 
 ### ✨ Key Highlights
 
@@ -21,8 +21,8 @@ JARVIS continuously listens for voice commands, responds with text-to-speech rep
 ## 📦 Tech Stack
 
 - **Language:** Python 3.10+
-- **Speech Recognition:** `speech_recognition` (offline wake-word detection)
-- **Text-to-Speech:** `pyttsx3` (offline, fast)
+- **Speech Recognition:** Vosk (offline wake phrase and English commands); Google is optional
+- **Text-to-Speech:** `pyttsx3` (offline); Edge TTS is optional
 - **Local LLM:** Ollama + llama3.2:3b (optional)
 - **Audio:** pygame
 - **Config:** JSON-based
@@ -63,6 +63,9 @@ python main.py --text
 
 # Run a single command and exit
 python main.py --once "hello jarvis"
+
+# Native Windows desktop app with system tray
+python main.py --desktop
 ```
 
 ---
@@ -364,3 +367,9 @@ python main.py --ui
 ```
 
 The dashboard runs only on `127.0.0.1:5050`. It provides chat, live system metrics, quick actions, voice status, automation boundaries, memory, and settings guidance.
+
+## Standalone Windows Desktop App
+
+The native, low-overhead Tkinter app has a futuristic dark dashboard, system tray, optional startup, offline "Hey JARVIS" wake detection, follow-up conversation turns, configurable English/Bengali online recognition, configurable male/female speech, PC-control permission gates, and user-managed memory. Microphone, startup, background-on-close, online speech, and PC control are opt-in. The bundled Vosk model is English-only; Bengali recognition requires online Google speech recognition, and Bengali speech output requires online Edge TTS or a Bengali Windows speech voice. See [WINDOWS_INSTALLATION.md](./WINDOWS_INSTALLATION.md) and [TROUBLESHOOTING.md](./TROUBLESHOOTING.md).
+
+To build the installer from source on Windows, install Inno Setup 7 (or 6) and run `.\scripts\build_windows.ps1`. The executable installer is produced at `dist\installer\JARVIS-Setup-0.5.1.exe`.

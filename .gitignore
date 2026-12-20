@@ -21,3 +21,9 @@ secrets.json
 .credentials
 .cache/
 .history
+models/
+assets/*.ico
+build/
+dist/
+*.spec
+diagnostics.json

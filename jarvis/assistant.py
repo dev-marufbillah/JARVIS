@@ -20,11 +20,19 @@ class JarvisAssistant:
         self.system = SystemController(config)
         self.productivity = ProductivityManager(config)
         self.ai = AIAssistant(config, self.memory)
-        self.safety = SafetyManager(config, self.speech.listen_or_type, self.speech.speak)
+        self.safety = SafetyManager(config, self._console_confirmation, self.speech.speak)
         self.router = CommandRouter(self.system, self.productivity, self.ai, self.safety)
         self.off_mode = False
 
     def run(self) -> None:
+        consent = input(
+            "JARVIS will continuously access the microphone for voice commands. "
+            "Type yes to continue: "
+        ).strip().lower()
+        if consent not in {"yes", "y"}:
+            print("Microphone listening is off. Use --text for a text-only session.")
+            return
+        self.safety.listen_for_confirmation = lambda _action: self.speech.listen_or_type()
         self.speech.speak(f"JARVIS online. Good day, {self.config.user_name}.")
         while True:
             if self.config.speech.get("always_listening", True):
@@ -56,6 +64,7 @@ class JarvisAssistant:
 
     def run_text_mode(self) -> None:
         print("JARVIS text mode. Type commands, or type exit to quit.")
+        self.safety.listen_for_confirmation = self._console_confirmation
         while True:
             command = input("AK> ").strip()
             if not command:
@@ -122,3 +131,7 @@ class JarvisAssistant:
     def _is_wake_up_command(self, text: str) -> bool:
         commands = self.config.raw.get("wake_up_commands", [self.config.wake_up_command])
         return text in {normalize(command) for command in commands}
+
+    @staticmethod
+    def _console_confirmation(action: str) -> str | None:
+        return input(f"Confirm this action ({action})? Type yes to continue: ")

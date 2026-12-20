@@ -7,6 +7,7 @@ python -m compileall -q jarvis main.py tests
 python -m pytest -q
 python main.py --once "what time is it"
 python main.py --ui
+python main.py --self-check
 ```
 
 ## Structure

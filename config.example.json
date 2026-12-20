@@ -6,12 +6,23 @@
   "wake_up_command": "wake up",
   "speech": {
     "tts_engine": "pyttsx3",
+    "wake_phrase": "hey jarvis",
+    "wake_enabled": false,
+    "always_listening": false,
+    "allow_online_tts": false,
+    "background_enabled": false,
+    "start_with_windows": false,
+    "recognition_provider": "vosk",
+    "recognition_language": "auto",
+    "recognition_languages": ["bn-BD", "en-IN"],
+    "conversation_timeout_seconds": 12,
+    "voice_gender": "female",
+    "speech_rate": 1.0,
+    "speech_volume": 1.0,
+    "speak_responses": true,
     "pyttsx3_rate": 185,
     "pyttsx3_volume": 1.0,
-    "recognition_language": "en-IN",
     "recognition_fallback_language": "en-US",
-    "recognition_extra_languages": ["bn-BD"],
-    "always_listening": true,
     "text_fallback": true,
     "text_fallback_after_misses": 4,
     "show_heard_text": true,
@@ -25,13 +36,14 @@
     "timeout_seconds": 120,
     "max_answer_words": 150,
     "max_memory_messages": 12,
-    "system_prompt": "You are JARVIS, a helpful desktop assistant. Reply clearly and concisely.",
+    "system_prompt": "You are JARVIS, a helpful desktop assistant. Reply in the language and style used by the user. Be clear, concise, and do not claim to have performed an action unless a JARVIS tool confirms it.",
     "ollama_options": {
       "temperature": 0.7,
       "num_ctx": 2048
     }
   },
   "safety": {
+    "automation_enabled": false,
     "require_confirmation": true,
     "confirmation_words": ["yes", "confirm", "continue", "approved"]
   },

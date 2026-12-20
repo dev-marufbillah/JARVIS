@@ -5,6 +5,7 @@ import datetime
 import difflib
 import shutil
 import subprocess
+import time
 import webbrowser
 import winreg
 from html.parser import HTMLParser
@@ -43,6 +44,16 @@ class SystemController:
             return f"Opening {app_name}, AK."
         except OSError as exc:
             return f"AK, I could not open {app_name}: {exc}"
+
+    def take_screenshot(self, output_dir: Path | None = None) -> str:
+        destination_dir = output_dir or (Path.home() / "Pictures" / "JARVIS Screenshots")
+        try:
+            destination_dir.mkdir(parents=True, exist_ok=True)
+            path = destination_dir / f"JARVIS-{datetime.datetime.now():%Y%m%d-%H%M%S}.png"
+            pyautogui.screenshot().save(path)
+        except (OSError, RuntimeError) as exc:
+            return f"AK, I could not capture a screenshot: {exc}"
+        return f"Screenshot saved to {path}, AK."
 
     def list_apps(self, limit: int = 25) -> str:
         names = sorted(self.app_index.keys())
@@ -138,6 +149,24 @@ class SystemController:
         pyautogui.write(text, interval=0.01)
         return "Typed it, AK."
 
+    def type_in_notepad(self, text: str) -> str:
+        opened = self.open_app("notepad")
+        if not opened.startswith("Opening "):
+            return f"AK, I could not type in Notepad. {opened}"
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            active_window = pyautogui.getActiveWindow()
+            if active_window and "notepad" in str(getattr(active_window, "title", "")).lower():
+                break
+            time.sleep(0.2)
+        else:
+            return "Notepad was opened, but it did not become the active window; I did not type anything."
+        try:
+            pyautogui.write(text, interval=0.01)
+        except (OSError, RuntimeError, ValueError, pyautogui.PyAutoGUIException) as exc:
+            return f"AK, Notepad opened, but I could not type the text: {exc}"
+        return "Opened Notepad and typed the requested text, AK."
+
     def press_shortcut(self, shortcut: str) -> str:
         keys = [key.strip().lower() for key in shortcut.replace("+", " ").split() if key.strip()]
         if not keys:
@@ -172,11 +201,24 @@ class SystemController:
         match = self.find_file(query)
         if match is None:
             return f"AK, I could not find {query}."
-        os.startfile(match)
+        try:
+            os.startfile(str(match))
+        except OSError as exc:
+            return f"AK, I could not open {match}: {exc}"
         return f"Opening {match.name}, AK."
 
     def find_file(self, query: str) -> Path | None:
-        query = query.lower().strip()
+        query = os.path.expandvars(query.strip().strip('"'))
+        if not query:
+            return None
+        direct_path = Path(query).expanduser()
+        if direct_path.is_absolute() or direct_path.exists():
+            try:
+                resolved = direct_path.resolve()
+                return resolved if resolved.exists() else None
+            except OSError:
+                return None
+        query = query.lower()
         search_roots = [
             self.config.path("desktop"),
             self.config.path("documents"),
@@ -185,22 +227,38 @@ class SystemController:
         for root in search_roots:
             if not root.exists():
                 continue
-            for path in root.rglob("*"):
-                if query in path.name.lower():
-                    return path
+            try:
+                for path in root.rglob("*"):
+                    if query in path.name.lower():
+                        return path
+            except OSError:
+                continue
         return None
 
     def create_folder(self, name: str, base_key: str = "documents") -> str:
-        folder = self.config.path(base_key) / name.strip()
-        folder.mkdir(parents=True, exist_ok=True)
-        return f"Created folder {folder.name}, AK."
+        folder_name = name.strip().strip('"')
+        if not folder_name or Path(folder_name).name != folder_name or folder_name in {".", ".."}:
+            return "AK, use a folder name without a path."
+        root = self.config.path(base_key).resolve()
+        folder = root / folder_name
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            return f"AK, I could not create that folder: {exc}"
+        return f"Created folder {folder}, AK."
 
     def rename_path(self, old_query: str, new_name: str) -> str:
         path = self.find_file(old_query)
         if path is None:
             return f"AK, I could not find {old_query}."
+        new_name = new_name.strip().strip('"')
+        if not new_name or Path(new_name).name != new_name or new_name in {".", ".."}:
+            return "AK, use a new file name without a path."
         new_path = path.with_name(new_name)
-        path.rename(new_path)
+        try:
+            path.rename(new_path)
+        except OSError as exc:
+            return f"AK, I could not rename {path.name}: {exc}"
         return f"Renamed it to {new_path.name}, AK."
 
     def copy_path(self, query: str, destination_key: str) -> str:
@@ -208,12 +266,15 @@ class SystemController:
         if source is None:
             return f"AK, I could not find {query}."
         destination_root = self.config.path(destination_key)
-        destination_root.mkdir(parents=True, exist_ok=True)
         destination = destination_root / source.name
-        if source.is_dir():
-            shutil.copytree(source, destination, dirs_exist_ok=True)
-        else:
-            shutil.copy2(source, destination)
+        try:
+            destination_root.mkdir(parents=True, exist_ok=True)
+            if source.is_dir():
+                shutil.copytree(source, destination, dirs_exist_ok=True)
+            else:
+                shutil.copy2(source, destination)
+        except OSError as exc:
+            return f"AK, I could not copy {source.name}: {exc}"
         return f"Copied {source.name} to {friendly_path(destination_root)}, AK."
 
     def move_path(self, query: str, destination_key: str) -> str:
@@ -221,18 +282,24 @@ class SystemController:
         if source is None:
             return f"AK, I could not find {query}."
         destination_root = self.config.path(destination_key)
-        destination_root.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(source), str(destination_root / source.name))
+        try:
+            destination_root.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(source), str(destination_root / source.name))
+        except OSError as exc:
+            return f"AK, I could not move {source.name}: {exc}"
         return f"Moved {source.name} to {friendly_path(destination_root)}, AK."
 
     def delete_path(self, query: str) -> str:
         path = self.find_file(query)
         if path is None:
             return f"AK, I could not find {query}."
-        if path.is_dir():
-            shutil.rmtree(path)
-        else:
-            path.unlink()
+        try:
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+        except OSError as exc:
+            return f"AK, I could not delete {path.name}: {exc}"
         return f"Deleted {path.name}, AK."
 
     def organize_downloads(self) -> str:
@@ -302,18 +369,46 @@ class SystemController:
         return "Entering sleep mode, AK."
 
     def shutdown(self) -> str:
-        subprocess.Popen("shutdown /s /t 5", shell=True)
-        return "Shutting down in five seconds, AK."
+        subprocess.Popen("shutdown /s /t 30", shell=True)
+        return "Shutting down in 30 seconds. Say cancel shutdown to abort, AK."
 
     def restart(self) -> str:
-        subprocess.Popen("shutdown /r /t 5", shell=True)
-        return "Restarting in five seconds, AK."
+        subprocess.Popen("shutdown /r /t 30", shell=True)
+        return "Restarting in 30 seconds. Say cancel restart to abort, AK."
+
+    def cancel_shutdown(self) -> str:
+        try:
+            subprocess.run("shutdown /a", shell=True, check=True, capture_output=True)
+        except subprocess.CalledProcessError:
+            return "AK, there is no scheduled shutdown or restart to cancel."
+        return "The scheduled shutdown or restart was cancelled, AK."
 
     def _resolve_app_command(self, app_key: str) -> str | None:
+        aliases = {
+            "chrome": ("google chrome", "chrome", "chrome.exe"),
+            "google chrome": ("chrome", "chrome.exe"),
+            "vs code": ("visual studio code", "vscode", "code"),
+            "vscode": ("visual studio code", "vs code", "code"),
+            "visual studio code": ("vs code", "vscode", "code"),
+        }
         if app_key in self.config.apps:
             return self.config.apps[app_key]
         if app_key in self.app_index:
             return self.app_index[app_key]
+        for alias in aliases.get(app_key, ()):
+            if alias in self.app_index:
+                return self.app_index[alias]
+            executable = shutil.which(alias)
+            if executable:
+                return executable
+        if app_key in {"chrome", "google chrome"}:
+            for candidate in (
+                Path(os.environ.get("PROGRAMFILES", "")) / "Google/Chrome/Application/chrome.exe",
+                Path(os.environ.get("PROGRAMFILES(X86)", "")) / "Google/Chrome/Application/chrome.exe",
+                Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/Application/chrome.exe",
+            ):
+                if candidate.is_file():
+                    return str(candidate)
         matches = difflib.get_close_matches(app_key, self.app_index.keys(), n=1, cutoff=0.72)
         if matches:
             return self.app_index[matches[0]]
@@ -331,23 +426,21 @@ class SystemController:
         return index
 
     def _start_menu_shortcuts(self) -> dict[str, str]:
-        root_values = [
-            os.environ.get("APPDATA"),
-            os.environ.get("PROGRAMDATA"),
-            str(Path.home()),
-            os.environ.get("PUBLIC", "C:/Users/Public"),
-        ]
-        roots = [Path(value) / suffix for value, suffix in zip(root_values, [
-            "Microsoft/Windows/Start Menu/Programs",
-            "Microsoft/Windows/Start Menu/Programs",
-            "Desktop",
-            "Desktop",
-        ]) if value]
+        roots: list[tuple[Path, bool]] = []
+        for variable in ("APPDATA", "PROGRAMDATA"):
+            value = os.environ.get(variable)
+            if value:
+                roots.append((Path(value) / "Microsoft/Windows/Start Menu/Programs", True))
+        roots.extend((
+            (Path.home() / "Desktop", False),
+            (Path(os.environ.get("PUBLIC", "C:/Users/Public")) / "Desktop", False),
+        ))
         shortcuts: dict[str, str] = {}
-        for root in roots:
+        for root, recursive in roots:
             if not root.exists():
                 continue
-            for shortcut in root.rglob("*.lnk"):
+            shortcut_paths = root.rglob("*.lnk") if recursive else root.glob("*.lnk")
+            for shortcut in shortcut_paths:
                 name = shortcut.stem.lower()
                 shortcuts[name] = str(shortcut)
                 shortcuts[name.replace("-", " ")] = str(shortcut)

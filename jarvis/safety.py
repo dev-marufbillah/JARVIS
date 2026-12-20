@@ -10,7 +10,7 @@ class SafetyManager:
     def __init__(
         self,
         config: JarvisConfig,
-        listen_for_confirmation: Callable[[], str | None],
+        listen_for_confirmation: Callable[[str], str | None],
         speak: Callable[[str], None],
     ) -> None:
         self.config = config
@@ -26,7 +26,7 @@ class SafetyManager:
             return True
 
         self.speak(f"AK, {action}. This action may affect your system. Do you want me to continue?")
-        heard = self.listen_for_confirmation() or ""
+        heard = self.listen_for_confirmation(action) or ""
         heard = normalize(heard)
         confirmations = self.config.safety.get("confirmation_words", [])
         if any(word in heard for word in confirmations):

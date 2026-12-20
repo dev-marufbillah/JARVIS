@@ -17,6 +17,7 @@ def create_app(config: JarvisConfig) -> Flask:
         static_folder="../static",
     )
     assistant = JarvisAssistant(config)
+    assistant.safety.listen_for_confirmation = lambda _action: None
 
     @app.get("/")
     def dashboard():
@@ -37,7 +38,7 @@ def create_app(config: JarvisConfig) -> Flask:
             "ram": round(memory.percent, 1),
             "disk": round(disk.percent, 1),
             "battery": round(battery.percent, 1) if battery else None,
-            "microphone": "Available" if assistant.speech.initialize_microphone() else "Unavailable",
+            "microphone": assistant.speech.microphone_status,
         })
 
     @app.post("/api/chat")
@@ -52,15 +53,17 @@ def create_app(config: JarvisConfig) -> Flask:
     def action():
         payload = request.get_json(silent=True) or {}
         action_name = str(payload.get("action", "")).strip().lower()
-        responses = {
-            "status": assistant.system.system_status(),
-            "lock": assistant.system.lock_screen(),
-            "terminal": assistant.system.open_terminal(),
-            "emergency_stop": assistant.system.emergency_stop(),
+        if action_name in {"lock", "terminal"} and not config.safety.get("automation_enabled", False):
+            return jsonify({"error": "Desktop control is disabled in JARVIS settings"}), 403
+        actions = {
+            "status": assistant.system.system_status,
+            "lock": assistant.system.lock_screen,
+            "terminal": assistant.system.open_terminal,
+            "emergency_stop": assistant.system.emergency_stop,
         }
-        if action_name not in responses:
+        if action_name not in actions:
             return jsonify({"error": "Unknown action"}), 400
-        return jsonify({"reply": responses[action_name]})
+        return jsonify({"reply": actions[action_name]()})
 
     @app.post("/api/emergency-stop")
     def emergency_stop():

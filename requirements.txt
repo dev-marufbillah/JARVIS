@@ -1,5 +1,4 @@
 edge-tts>=6.1.12
-pvporcupine>=3.0.0
 PyAudio>=0.2.14
 pygame>=2.5.2
 pyautogui>=0.9.54
@@ -8,3 +7,7 @@ pyttsx3>=2.90
 SpeechRecognition>=3.10.4
 Flask>=3.0.0
 pytest>=8.0.0
+vosk>=0.3.45
+pystray>=0.19.5
+Pillow>=10.0.0
+keyring>=25.0.0

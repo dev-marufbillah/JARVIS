@@ -2,12 +2,34 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
+APP_NAME = "JARVIS"
+
+
+def application_data_dir() -> Path:
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    else:
+        base = Path.home() / ".config"
+    return base / APP_NAME
+
+
+def bundled_resource_path(relative_path: str) -> Path:
+    base = Path(getattr(sys, "_MEIPASS", ROOT_DIR))
+    return base / relative_path
+
+
+def default_config_path() -> Path:
+    if getattr(sys, "frozen", False):
+        return application_data_dir() / "config.json"
+    return ROOT_DIR / "config.json"
 
 
 @dataclass(frozen=True)
@@ -66,13 +88,26 @@ class JarvisConfig:
         expanded = os.path.expandvars(configured)
         path = Path(expanded)
         if not path.is_absolute():
-            path = ROOT_DIR / path
+            root = application_data_dir() if getattr(sys, "frozen", False) else ROOT_DIR
+            path = root / path
         return path
 
 
-def load_config(path: str | Path = "config.json") -> JarvisConfig:
-    config_path = Path(path)
+def load_config(path: str | Path | None = None) -> JarvisConfig:
+    config_path = Path(path) if path is not None else default_config_path()
     if not config_path.is_absolute():
         config_path = ROOT_DIR / config_path
+    if not config_path.exists():
+        example = bundled_resource_path("config.example.json")
+        if not example.exists():
+            raise FileNotFoundError(f"Configuration and example are missing: {config_path}")
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(example, config_path)
     with config_path.open("r", encoding="utf-8") as file:
         return JarvisConfig(json.load(file))
+
+
+def save_config(config: JarvisConfig) -> None:
+    config_path = default_config_path()
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+    config_path.write_text(json.dumps(config.raw, indent=2), encoding="utf-8")
